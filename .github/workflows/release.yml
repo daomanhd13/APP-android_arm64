@@ -8,9 +8,18 @@ on:
         required: false
         type: string
 
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
     steps:
       - name: Checkout APP-android_arm64
         uses: actions/checkout@v4
@@ -35,6 +44,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: gradle
 
       - name: Setup Android SDK (manual cmdline-tools install)
         run: |
@@ -113,7 +123,7 @@ jobs:
 
           # 3. Copiar solo .a files encontrados en la descarga actual
           echo "=== Copiando .a files recién descargados ==="
-          find "$SOURCE_DIR" -name "*.a" -type f -exec cp {} "$A_DIR/" \;
+          find "$SOURCE_DIR" -name "*.a" -type f -exec mv -t "$A_DIR/" {} +
           
           # 4. Validar que se hayan desplegado archivos
           DEPLOYED=$(ls "$A_DIR/" | wc -l)
@@ -187,10 +197,11 @@ jobs:
         run: |
           GITROOT="${{ github.workspace }}"
           cd "$GITROOT/OBlender"
+          set -o pipefail
           chmod +x gradlew
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/21.4.7075529"
-          ./gradlew assembleRelease -x :app:checkReleaseAarMetadata -x :app:checkDebugAarMetadata 2>&1
+          ./gradlew assembleRelease --build-cache --parallel -x :app:checkReleaseAarMetadata -x :app:checkDebugAarMetadata 2>&1 | tee "$GITROOT/build.log"
 
 
       - name: Check APK exists and report size
@@ -212,3 +223,24 @@ jobs:
           name: blender-android-apk
           path: ${{ github.workspace }}/OBlender/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ github.workspace }}/build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" \
+            OBlender/app/build/outputs/apk/release/*.apk build.log \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Blender Android build #${{ github.run_number }}" \
+            --notes "Blender libs run: ${{ steps.get-run.outputs.run_id }}"
