@@ -38,7 +38,8 @@ jobs:
           repository: daomanhd13/lib-android_arm64
           path: lib-android_arm64
           fetch-depth: 1
-
+      - name: Apply timing log patch
+        run: git apply slow-log.patch
       - name: Setup Java 17 (for sdkmanager)
         uses: actions/setup-java@v4
         with:
