@@ -39,7 +39,15 @@ jobs:
           path: lib-android_arm64
           fetch-depth: 1
       - name: Apply timing log patch
-        run: git apply slow-log.patch
+        run: |
+          f=$(find "$GITHUB_WORKSPACE" -path '*/source/blender/windowmanager/intern/wm.cc' | head -n 1)
+          p=$(find "$GITHUB_WORKSPACE" -name slow-log.patch | head -n 1)
+          if [ -z "$f" ] || [ -z "$p" ]; then
+            echo "source: $f"
+            echo "patch: $p"
+            exit 1
+          fi
+          patch -p1 -d "${f%/source/blender/windowmanager/intern/wm.cc}" < "$p"
       - name: Setup Java 17 (for sdkmanager)
         uses: actions/setup-java@v4
         with:
