@@ -478,6 +478,9 @@ public class OBLNativeActivity extends NativeActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        cleanOldTempDirs();
+        initial(strHomePath,strConfigPath);
+            
         sActivity = this;
         setContentView(R.layout.activity_main);
 
@@ -553,7 +556,16 @@ public class OBLNativeActivity extends NativeActivity
             }
         });
     }
-
+            private void cleanOldTempDirs() {
+        File base = new File(Environment.getExternalStorageDirectory(), "com.epai.oblender");
+        File[] dirs = base.listFiles();
+        if (dirs == null) return;
+        for (File d : dirs) {
+            if (d.isDirectory() && d.getName().matches("blender_[A-Za-z0-9]{6}")) {
+                d.delete(); // chỉ xoá được thư mục rỗng
+            }
+        }
+    }
     private void hideToolbar() {
         ScreenUtils.fullScreen(getWindow());
     }
