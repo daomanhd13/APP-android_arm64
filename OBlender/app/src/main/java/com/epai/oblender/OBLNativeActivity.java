@@ -479,7 +479,7 @@ public class OBLNativeActivity extends NativeActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         cleanOldTempDirs();
-        initial(strHomePath,strConfigPath);
+        
             
         sActivity = this;
         setContentView(R.layout.activity_main);
