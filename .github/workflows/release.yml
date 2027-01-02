@@ -191,7 +191,12 @@ jobs:
             -P "$BLENDER_DIR/build_files/cmake/buildinfo.cmake"
           echo "=== buildinfo.h generated ==="
           head -10 buildinfo.h
-
+      - name: Remove desktop GPU kernels
+        run: |
+          LIB="$GITHUB_WORKSPACE/OBlender/OBLFiles/src/main/assets/scripts/addons/cycles/lib"
+          du -sh "$LIB"
+          rm -f "$LIB"/*.cubin* "$LIB"/*.ptx* "$LIB"/*.hipfb*
+          du -sh "$LIB"
       - name: Build APK via Gradle
         run: |
           GITROOT="${{ github.workspace }}"
